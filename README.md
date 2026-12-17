@@ -141,7 +141,8 @@ Dado que el E-commerce pierde **$475 USD por cada minuto de caída** (`$28.500 U
 El stack Open Source se desplegó en la instancia EC2 mediante Docker Compose (`infraestructura/docker-compose.yml`) en la red aislada `observabilidad_net`, montando `prometheus/prometheus.yml` en solo lectura y habilitando `extra_hosts: ['host.docker.internal:host-gateway']` para recolectar la telemetría del simulador Python (`:5000`). El 100% de los archivos de configuración se entregan comentados línea por línea en este repositorio.
 
 > **Evidencia — Prometheus Targets en Estado `UP`:**  
-> `![Prometheus Targets](./evidencias/01-prometheus-targets.png)`  
+> <img width="1918" height="1078" alt="image" src="https://github.com/user-attachments/assets/0d74956f-bc3d-470f-b2c1-4c49473f83f6" />
+  
 > *(Muestra `ecommerce_api`, `node_exporter` y `prometheus` en estado `UP` con tiempos de scrape entre `3 ms` y `12 ms`.)*
 
 Para el aislamiento rápido de fallas de infraestructura y aplicación se construyeron y validaron las siguientes **3 consultas optimizadas en PromQL**:
@@ -171,10 +172,12 @@ La aplicación Python (`app.py`) expone métricas personalizadas en formato Open
 * **Dashboard 2 — `02 - Negocio E-commerce (Conversión y Checkout)`:** Reflejó caída de la Tasa de Éxito de Pagos a **`72,68%`** (bajo el SLA de `99,7%`), alerta visual **`DEGRADADO`**, **`6`** artículos promedio por pedido, valor económico del carrito en riesgo con picos cercanos a **`$800K`** y aumento sostenido de compras fallidas por minuto.
 
 > **Evidencia — Dashboard 1 (Infraestructura):**  
-> `![Dashboard 1 Infraestructura](./evidencias/02-grafana-infraestructura.png)`
+<img width="1353" height="722" alt="image" src="https://github.com/user-attachments/assets/b2c06923-0915-4246-a154-d209863b0534" />
+
 
 > **Evidencia — Dashboard 2 (Negocio):**  
-> `![Dashboard 2 Negocio](./evidencias/03-grafana-negocio.png)`
+<img width="1918" height="1078" alt="image" src="https://github.com/user-attachments/assets/7e26567b-619d-45da-852b-c1cb047881b1" />
+
 
 ---
 
@@ -187,10 +190,17 @@ Mediante `cloudwatch/amazon-cloudwatch-agent.json` se configuró la ingesta cont
 * **Dashboard 3 (`EFT-Observabilidad-FinOps-Ecommerce`):** Tablero unificado en AWS CloudWatch con 4 widgets: evolución de errores `5xx` frente al umbral rojo, tabla de trazas detalladas vía **CloudWatch Logs Insights** y dos paneles de seguimiento de costos FinOps de las últimas 4 semanas (**`$16.128,111 USD`** de línea base analizada).
 
 > **Evidencia — Metric Filter, Alarma CloudWatch y Notificación SNS:**  
-> `![Alarma y SNS](./evidencias/05-cloudwatch-metric-filter-sns.png)`
+*Congifuración Alerta SNS*
+<img width="1362" height="717" alt="image" src="https://github.com/user-attachments/assets/a9aa90c4-6b28-4890-8cc0-39ee9ef9e731" />
+
+*Evidencia de notificación al correo*
+<img width="1358" height="724" alt="image" src="https://github.com/user-attachments/assets/ac821552-fcab-495e-a8a0-c6c75f31d163" />
+
 
 > **Evidencia — Dashboard 3 (CloudWatch y FinOps):**  
-> `![Dashboard 3 CloudWatch](./evidencias/04-cloudwatch-dashboard-finops.png)`
+<img width="1360" height="720" alt="image" src="https://github.com/user-attachments/assets/d7df2f86-4367-4dc3-b54c-cbb184bbb84b" />
+
+<img width="1360" height="722" alt="image" src="https://github.com/user-attachments/assets/74561648-4600-4c7c-9f4e-90f2e0c02d00" />
 
 ---
 
@@ -199,7 +209,10 @@ Mediante `cloudwatch/amazon-cloudwatch-agent.json` se configuró la ingesta cont
 Para asegurar la atribución exacta de gastos en la nube (*Showback/Chargeback*), se aplicó una taxonomía estándar de **5 etiquetas obligatorias** en la instancia EC2, el Log Group `/eft/ecommerce/transactions` y recursos asociados: **`Project`**, **`Environment`**, **`CostCenter`**, **`Owner`** y **`Service`**.
 
 > **Evidencia — Taxonomía de Etiquetas FinOps en AWS:**  
-> `![Etiquetas FinOps](./evidencias/06-finops-tagging-aws.png)`
+<img width="1360" height="725" alt="image" src="https://github.com/user-attachments/assets/4e78cd36-2771-4b9e-9af2-86a880189b0a" />
+<img width="1359" height="724" alt="image" src="https://github.com/user-attachments/assets/b6336438-f7e8-427d-bfe8-bcd341149290" />
+<img width="1356" height="720" alt="image" src="https://github.com/user-attachments/assets/8632057a-18be-4aff-9cd8-2ff0e436bb68" />
+
 
 #### Proyección Financiera vs. Pérdidas del Post-Mortem
 
