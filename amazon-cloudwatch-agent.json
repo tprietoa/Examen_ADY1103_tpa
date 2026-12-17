@@ -1,0 +1,19 @@
+{
+  "agent": {
+    "run_as_user": "root"
+  },
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/home/ec2-user/ADY1103-Monitoreo-Observabilidad/09_EFT-Consultoria_Integral/transactions.log",
+            "log_group_name": "/eft/ecommerce/transactions",
+            "log_stream_name": "{instance_id}-transactions",
+            "retention_in_days": 7
+          }
+        ]
+      }
+    }
+  }
+}
