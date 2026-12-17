@@ -50,8 +50,8 @@ Durante un periodo de alta demanda transaccional los servidores principales enca
 
 | Dimensión | SLI (Indicador Medido) | SLA / SLO Comprometido | Estado en Incidente / Simulación SEV-1 |
 | :--- | :--- | :--- | :--- |
-| **Disponibilidad Checkout** | Tasa de éxito de peticiones de pago (`/api/auth`, `/api/confirm`, `/api/process`) | **SLA $\ge$ 99,7%** de peticiones exitosas (*Error Budget*: 0,3%) | **Incumplido:** caída bajo 99,7% (`72,68%` en simulación SEV-1; `100%` errores `5xx` en pico). |
-| **Rendimiento (Latencia)** | Tiempo de respuesta percentil 95 (`p95`) por endpoint del *checkout* | **SLO p95 $\le$ 1,0 s** (preventivo) / **$\le$ 2,5 s** (crítico) | **Incumplido:** escalamiento severo entre `9,10 s` y `9,70 s` provocando *timeouts*. |
+| **Disponibilidad Checkout** | Tasa de éxito de peticiones de pago (`/api/auth`, `/api/confirm`, `/api/process`) | **SLA ≥ 99,7%** de peticiones exitosas (*Error Budget*: 0,3%) | **Incumplido:** caída bajo 99,7% (`72,68%` en simulación SEV-1; `100%` errores `5xx` en pico). |
+| **Rendimiento (Latencia)** | Tiempo de respuesta percentil 95 (`p95`) por endpoint del *checkout* | **SLO p95 ≤ 1,0 s** (preventivo) / ≤ 2,5 s** (crítico) | **Incumplido:** escalamiento severo entre `9,10 s` y `9,70 s` provocando *timeouts*. |
 | **Infraestructura (Host)** | Uso porcentual de CPU del servidor EC2 (Node Exporter) | **SLO CPU < 70%** normal / **< 85%** crítico | **Post-Mortem:** `100%` sostenido sin alerta. **SEV-1 simulado:** `2,2%` (fallo aislado en capa app). |
 | **Saturación Interna** | Rezago de cola Kafka (*Lag*), Pool BD y carritos estancados | **SLO Kafka Lag < 1.000** mensajes sin acumulación sostenida | **Incumplido:** crecimiento lineal continuo superando `25.000` mensajes acumulados. |
 | **Impacto Económico** | Valor económico del carrito en riesgo y artículos promedio por pedido | Visibilidad en tiempo real (0 puntos ciegos financieros) | **Post-Mortem:** `$57.000 USD` perdidos en 2 h. **Simulación:** picos de `~$800K` en riesgo (`6` ítems/pedido). |
@@ -190,7 +190,7 @@ Mediante `cloudwatch/amazon-cloudwatch-agent.json` se configuró la ingesta cont
 * **Dashboard 3 (`EFT-Observabilidad-FinOps-Ecommerce`):** Tablero unificado en AWS CloudWatch con 4 widgets: evolución de errores `5xx` frente al umbral rojo, tabla de trazas detalladas vía **CloudWatch Logs Insights** y dos paneles de seguimiento de costos FinOps de las últimas 4 semanas (**`$16.128,111 USD`** de línea base analizada).
 
 > **Evidencia — Metric Filter, Alarma CloudWatch y Notificación SNS:**  
-*Congifuración Alerta SNS*
+*Configuración Alerta SNS*
 <img width="1362" height="717" alt="image" src="https://github.com/user-attachments/assets/a9aa90c4-6b28-4890-8cc0-39ee9ef9e731" />
 
 *Evidencia de notificación al correo*
@@ -241,7 +241,7 @@ En un escenario equivalente al Post-Mortem, el modelo implementado habría dispa
 ## 6. Estructura del Repositorio
 
 ```text
-observabilidad-eft/
+Examen_ADY1103_tpa/
 ├── README.md                                  # Informe técnico ejecutivo (este archivo)
 ├── infraestructura/
 │   └── docker-compose.yml                     # Stack Prometheus + Node Exporter + Grafana OSS
