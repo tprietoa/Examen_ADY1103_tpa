@@ -1,0 +1,55 @@
+# ==============================================================================
+# Configuración de Prometheus - EFT ADY1103 (Caso E-commerce)
+# Define frecuencia de recolección y targets de infraestructura y aplicación
+# ==============================================================================
+
+global:
+  # Intervalo estándar de recolección (scraping) de métricas desde cada target
+  scrape_interval: 15s
+  # Frecuencia con la que Prometheus evalúa reglas de alerta y grabación
+  evaluation_interval: 15s
+
+scrape_configs:
+  # --------------------------------------------------------------------------
+  # Job 1: Auto-monitoreo del servidor Prometheus
+  # --------------------------------------------------------------------------
+  - job_name: 'prometheus'
+    # Destino interno del propio motor de Prometheus en el contenedor
+    static_configs:
+      - targets: ['localhost:9090']
+        labels:
+          # Etiquetas FinOps y operativas para trazabilidad
+          environment: 'production'
+          service: 'monitoring'
+
+  # --------------------------------------------------------------------------
+  # Job 2: Métricas de infraestructura del host EC2 vía Node Exporter
+  # Permite detectar saturación de CPU (100% en Post-Mortem), RAM y disco
+  # --------------------------------------------------------------------------
+  - job_name: 'node_exporter'
+    # Recolección cada 10s para detectar picos de CPU de forma temprana
+    scrape_interval: 10s
+    static_configs:
+      # Nombre DNS del servicio definido en docker-compose.yml y puerto estándar
+      - targets: ['node-exporter:9100']
+        labels:
+          environment: 'production'
+          service: 'infrastructure'
+          sector: 'ecommerce'
+
+  # --------------------------------------------------------------------------
+  # Job 3: Métricas de aplicación y negocio desde el simulador Python (app.py)
+  # Expone HTTP, transacciones, volumen USD, conexiones BD, hilos y estado API
+  # --------------------------------------------------------------------------
+  - job_name: 'ecommerce_api'
+    # Recolección cada 5s para capturar caídas del checkout y cambios SEV-1 en vivo
+    scrape_interval: 5s
+    # Ruta HTTP donde la API expone las métricas en formato OpenMetrics/Prometheus
+    metrics_path: '/metrics'
+    static_configs:
+      # host.docker.internal resuelve hacia el host EC2 gracias a extra_hosts
+      - targets: ['host.docker.internal:5000']
+        labels:
+          environment: 'production'
+          service: 'checkout-api'
+          sector: 'ecommerce'
