@@ -51,7 +51,7 @@ Durante un periodo de alta demanda transaccional los servidores principales enca
 | Dimensión | SLI (Indicador Medido) | SLA / SLO Comprometido | Estado en Incidente / Simulación SEV-1 |
 | :--- | :--- | :--- | :--- |
 | **Disponibilidad Checkout** | Tasa de éxito de peticiones de pago (`/api/auth`, `/api/confirm`, `/api/process`) | **SLA ≥ 99,7%** de peticiones exitosas (*Error Budget*: 0,3%) | **Incumplido:** caída bajo 99,7% (`72,68%` en simulación SEV-1; `100%` errores `5xx` en pico). |
-| **Rendimiento (Latencia)** | Tiempo de respuesta percentil 95 (`p95`) por endpoint del *checkout* | **SLO p95 ≤ 1,0 s** (preventivo) / ≤ 2,5 s** (crítico) | **Incumplido:** escalamiento severo entre `9,10 s` y `9,70 s` provocando *timeouts*. |
+| **Rendimiento (Latencia)** | Tiempo de respuesta percentil 95 (`p95`) por endpoint del *checkout* | **SLO p95 ≤ 1,0 s** (preventivo) / **≤ 2,5 s** (crítico) | **Incumplido:** escalamiento severo entre `9,10 s` y `9,70 s` provocando *timeouts*. |
 | **Infraestructura (Host)** | Uso porcentual de CPU del servidor EC2 (Node Exporter) | **SLO CPU < 70%** normal / **< 85%** crítico | **Post-Mortem:** `100%` sostenido sin alerta. **SEV-1 simulado:** `2,2%` (fallo aislado en capa app). |
 | **Saturación Interna** | Rezago de cola Kafka (*Lag*), Pool BD y carritos estancados | **SLO Kafka Lag < 1.000** mensajes sin acumulación sostenida | **Incumplido:** crecimiento lineal continuo superando `25.000` mensajes acumulados. |
 | **Impacto Económico** | Valor económico del carrito en riesgo y artículos promedio por pedido | Visibilidad en tiempo real (0 puntos ciegos financieros) | **Post-Mortem:** `$57.000 USD` perdidos en 2 h. **Simulación:** picos de `~$800K` en riesgo (`6` ítems/pedido). |
@@ -124,12 +124,12 @@ Esta correlación resulta crítica para el diagnóstico: cuando el **Dashboard 2
 
 ### 4.2 Propuesta de Umbrales de Alerta Basados en SLA (99,7%)
 
-Dado que el E-commerce pierde **$475 USD por cada minuto de caída** (`$28.500 USD/hora`) y su SLA comprometido exige **$\ge$ 99,7%** de éxito en pagos, se diseñó un esquema de semaforización y umbrales escalonados:
+Dado que el E-commerce pierde **$475 USD por cada minuto de caída** (`$28.500 USD/hora`) y su SLA comprometido exige **≥ 99,7%** de éxito en pagos, se diseñó un esquema de semaforización y umbrales escalonados:
 
 | Indicador / Métrica | Normal (Verde) | Preventivo (Amarillo) | Crítico / SEV-1 (Rojo) | Fundamento Técnico / Negocio |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tasa de Éxito de Pagos** | $\ge$ 99,7% | 99,0% – 99,69% | < 99,0% (`DEGRADADO`) | Alineado directamente con el SLA de `99,7%` del Post-Mortem. |
-| **Errores HTTP 5xx (API / Logs)** | 0% (0 eventos) | > 0,3% o $\ge$ 3 eventos/min | $\ge$ 1% o $\ge$ 5 eventos/min (Alarma SNS) | Superar `0,3%` agota el *Error Budget* comprometido del *checkout*. |
+| **Tasa de Éxito de Pagos** | ≥ 99,7% | 99,0% – 99,69% | < 99,0% (`DEGRADADO`) | Alineado directamente con el SLA de `99,7%` del Post-Mortem. |
+| **Errores HTTP 5xx (API / Logs)** | 0% (0 eventos) | > 0,3% o ≥ 3 eventos/min | ≥ 1% o ≥ 5 eventos/min (Alarma SNS) | Superar `0,3%` agota el *Error Budget* comprometido del *checkout*. |
 | **Latencia p95 Checkout** | < 1,0 s | 1,0 s – 2,5 s | > 2,5 s (*Timeout* inminente) | Evita abandono de carritos y acumulación en BD antes del colapso. |
 | **Uso de CPU Host EC2** | < 70% | 70% – 85% | > 85% sostenido | Da margen de reacción antes de llegar al `100%` del Post-Mortem. |
 | **Rezago Cola Kafka (Lag)** | < 500 msgs | 500 – 2.000 msgs | > 2.000 msgs crecientes | Detecta estancamiento de órdenes y actualización de inventario. |
@@ -243,21 +243,13 @@ En un escenario equivalente al Post-Mortem, el modelo implementado habría dispa
 ```text
 Examen_ADY1103_tpa/
 ├── README.md                                  # Informe técnico ejecutivo (este archivo)
-├── infraestructura/
-│   └── docker-compose.yml                     # Stack Prometheus + Node Exporter + Grafana OSS
-├── prometheus/
-│   └── prometheus.yml                         # Targets y frecuencias de scraping (5s / 10s / 15s)
-├── cloudwatch/
-│   ├── amazon-cloudwatch-agent.json           # Configuración de ingesta y retención (7 días)
-│   └── cloudwatch-dashboard.json              # Definición JSON del Dashboard 3
-├── grafana/
-│   ├── 01-infraestructura-ecommerce.json      # Dashboard 1 exportado desde Grafana
-│   └── 02-negocio-ecommerce.json              # Dashboard 2 exportado desde Grafana
-└── evidencias/
-    ├── 01-prometheus-targets.png
-    ├── 02-grafana-infraestructura.png
-    ├── 03-grafana-negocio.png
-    ├── 04-cloudwatch-dashboard-finops.png
-    ├── 05-cloudwatch-metric-filter-sns.png
-    └── 06-finops-tagging-aws.png
+├── Cloudwatch/
+│   └── amazon-cloudwatch-agent.json           # Configuración de ingesta y retención (7 días)
+├── Grafana/
+│   ├── 01 - Infraestructura E-commerce (Operaciones)-1797471385762.json
+│   └── 02 - Negocio E-commerce (Conversión y Checkout)-1797471414247.json
+├── Infraestructura/
+│   └── docker-compose.yaml                    # Stack Prometheus + Node Exporter + Grafana OSS
+└── Prometheus/
+    └── prometheus.yaml                        # Targets y frecuencias de scraping (5s / 10s / 15s)
 ```
