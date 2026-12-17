@@ -1,0 +1,112 @@
+# ==============================================================================
+# Stack de Observabilidad Open Source - EFT ADY1103 (Caso E-commerce)
+# Despliega Prometheus, Node Exporter y Grafana en red aislada con persistencia
+# ==============================================================================
+
+services:
+  # --------------------------------------------------------------------------
+  # 1. Prometheus: Motor de recolección y almacenamiento de series temporales
+  # --------------------------------------------------------------------------
+  prometheus:
+    # Imagen oficial multi-arquitectura (compatible con ARM64 y x86_64)
+    image: prom/prometheus:latest
+    # Nombre fijo para facilitar trazabilidad y depuración
+    container_name: prometheus-eft
+    # Reinicio automático ante fallos o reinicios del host EC2
+    restart: unless-stopped
+    # Argumentos de arranque y política de rotación de datos (TSDB)
+    command:
+      # Ruta interna del archivo de configuración montado
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      # Directorio persistente donde se guardan las series temporales
+      - '--storage.tsdb.path=/prometheus'
+      # Retención máxima por tiempo: rota y elimina métricas con más de 15 días
+      - '--storage.tsdb.retention.time=15d'
+      # Retención máxima por tamaño: protege el volumen EBS limitando a 512 MB
+      - '--storage.tsdb.retention.size=512MB'
+      # Habilita recarga de configuración en caliente vía HTTP POST /-/reload
+      - '--web.enable-lifecycle'
+    # Exposición del puerto web de Prometheus hacia el host EC2
+    ports:
+      - '9090:9090'
+    # Montaje de configuración en solo lectura y volumen persistente de métricas
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    # Mapea host.docker.internal a la IP del host Linux para scrapear app.py (:5000)
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    # Conexión a la red interna de observabilidad
+    networks:
+      - observabilidad_net
+
+  # --------------------------------------------------------------------------
+  # 2. Node Exporter: Exportador de métricas de hardware del servidor EC2
+  # --------------------------------------------------------------------------
+  node-exporter:
+    # Imagen oficial para extraer métricas de CPU, memoria, red y disco del host
+    image: prom/node-exporter:latest
+    # Nombre fijo del contenedor
+    container_name: node-exporter-eft
+    # Reinicio automático para continuidad operativa
+    restart: unless-stopped
+    # Parámetros para leer el sistema de archivos real del host y excluir montajes virtuales
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    # Montaje en solo lectura de directorios del kernel y raíz del host EC2
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    # Exposición del puerto de métricas de infraestructura
+    ports:
+      - '9100:9100'
+    # Conexión a la red interna para ser recolectado por Prometheus
+    networks:
+      - observabilidad_net
+
+  # --------------------------------------------------------------------------
+  # 3. Grafana: Plataforma de visualización de dashboards (Infra y Negocio)
+  # --------------------------------------------------------------------------
+  grafana:
+    # Imagen oficial de Grafana OSS (cero costo de licenciamiento FinOps)
+    image: grafana/grafana:latest
+    # Nombre fijo del contenedor
+    container_name: grafana-eft
+    # Reinicio automático del servicio
+    restart: unless-stopped
+    # Exposición del puerto web de Grafana hacia el host EC2
+    ports:
+      - '3000:3000'
+    # Credenciales iniciales y zona horaria de Chile para alinear evidencias
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin_eft
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - TZ=America/Santiago
+    # Volumen persistente para no perder dashboards ni orígenes de datos al reiniciar
+    volumes:
+      - grafana_data:/var/lib/grafana
+    # Asegura que Prometheus inicie antes de levantar Grafana
+    depends_on:
+      - prometheus
+    # Conexión a la misma red interna para consultar http://prometheus:9090
+    networks:
+      - observabilidad_net
+
+# ----------------------------------------------------------------------------
+# Volúmenes persistentes administrados por Docker
+# ----------------------------------------------------------------------------
+volumes:
+  prometheus_data:
+  grafana_data:
+
+# ----------------------------------------------------------------------------
+# Red privada tipo bridge para resolución DNS interna entre contenedores
+# ----------------------------------------------------------------------------
+networks:
+  observabilidad_net:
+    driver: bridge
